@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Metro Elevator</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metro Elevator NJ - Service Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .animate-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chat-bubble { max-width: 80%; }
+        
+        /* Google Maps Inspired Styling */
+        .nj-map-bg {
+            background-color: #aad3df; /* Water color */
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .map-search-overlay {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            z-index: 40;
+            width: 320px;
+        }
+
+        .map-controls-overlay {
+            position: absolute;
+            bottom: 24px;
+            right: 16px;
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .map-pin-label {
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .map-zoom-wrapper {
+            transition: transform 0.3s ease-out;
+            transform-origin: center center;
+            height: 100%;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Map Expanded State */
+        .map-container-outer.expanded {
+            position: fixed !important;
+            inset: 24px;
+            z-index: 100;
+            height: calc(100vh - 48px) !important;
+            width: calc(100vw - 48px) !important;
+            max-width: none !important;
+        }
+
+        .expanded .map-view-area {
+            height: 100% !important;
+            min-height: 0 !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-slate-900 text-white flex flex-col hidden lg:flex shrink-0">
+            <div class="p-6">
+                <!-- Official Logo Section -->
+                <div class="mb-8">
+                    <img fetchpriority="high" sizes="225px" srcset="https://static.wixstatic.com/media/b3f9bc_9064d42793e349b2852edee5defdb48a~mv2.png/v1/fill/w_225,h_57,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Metro%20Elevator%20Logo_white.png 1x, https://static.wixstatic.com/media/b3f9bc_9064d42793e349b2852edee5defdb48a~mv2.png/v1/fill/w_450,h_114,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Metro%20Elevator%20Logo_white.png 2x" id="img_comp-k0h2rs33" src="https://static.wixstatic.com/media/b3f9bc_9064d42793e349b2852edee5defdb48a~mv2.png/v1/fill/w_225,h_57,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/Metro%20Elevator%20Logo_white.png" alt="Metro Elevator Logo White" style="object-fit:contain" class="w-full h-auto" width="225" height="57">
+                </div>
+                
+                <nav class="space-y-1">
+                    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm transition-colors bg-blue-600 text-white">
+                        <i data-lucide="layout-dashboard" class="w-[18px]"></i> Dashboard
+                    </button>
+                    <button onclick="switchTab('fleet')" id="nav-fleet" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm transition-colors text-slate-400 hover:bg-slate-800 hover:text-white">
+                        <i data-lucide="activity" class="w-[18px]"></i> Fleet Status
+                    </button>
+                    <button onclick="openVault()" id="nav-compliance" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm transition-colors text-slate-400 hover:bg-slate-800 hover:text-white">
+                        <i data-lucide="clipboard-check" class="w-[18px]"></i> Compliance
+                    </button>
+                    <button onclick="switchTab('technicians')" id="nav-technicians" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm transition-colors text-slate-400 hover:bg-slate-800 hover:text-white">
+                        <i data-lucide="users" class="w-[18px]"></i> Technicians
+                    </button>
+                    <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm transition-colors text-slate-400 hover:bg-slate-800 hover:text-white">
+                        <i data-lucide="bot" class="w-[18px]"></i> Analytics AI
+                    </button>
+                </nav>
+            </div>
+            
+            <div class="mt-auto p-6 border-t border-slate-800">
+                <button class="flex items-center gap-3 text-sm text-slate-400 hover:text-white">
+                    <i data-lucide="settings" class="w-[18px]"></i> Settings
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Header -->
+            <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-8 sticky top-0 z-10">
+                <div class="flex items-center bg-slate-100 rounded-lg px-3 py-1.5 w-96">
+                    <i data-lucide="search" class="text-slate-400 w-4 h-4 mr-2"></i>
+                    <input 
+                        type="text" 
+                        id="globalSearch"
+                        oninput="handleSearch(this.value)"
+                        placeholder="Search buildings or units..." 
+                        class="bg-transparent border-none outline-none text-sm w-full"
+                    >
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <!-- Bell Icon with Hover Alerts -->
+                    <div class="relative group cursor-pointer" onclick="resetNotifications()">
+                        <i data-lucide="bell" class="text-slate-500 hover:text-blue-600"></i>
+                        <span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">3</span>
+                        
+                        <!-- Hover Dropdown -->
+                        <div class="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-2xl hidden group-hover:block z-50 animate-in fade-in zoom-in-95 duration-200">
+                            <div class="p-4 border-b border-slate-50 bg-slate-50/50 rounded-t-xl">
+                                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Live Alerts (NJ Portfolio)</h4>
+                            </div>
+                            <div class="p-2 space-y-1">
+                                <div class="p-3 hover:bg-slate-50 rounded-lg text-xs transition-colors border-l-4 border-rose-500">
+                                    <p class="font-bold text-slate-900 mb-0.5">Critical Fault: Newark Medical</p>
+                                    <p class="text-slate-500">ELV-309 reported door lock safety bypass. Emergency technician required.</p>
+                                    <p class="text-[10px] text-slate-400 mt-1">2 minutes ago</p>
+                                </div>
+                                <div class="p-3 hover:bg-slate-50 rounded-lg text-xs transition-colors border-l-4 border-amber-500">
+                                    <p class="font-bold text-slate-900 mb-0.5">Compliance Warning: Hoboken</p>
+                                    <p class="text-slate-500">Annual state safety inspection due for Hoboken Plaza units in 48 hours.</p>
+                                    <p class="text-[10px] text-slate-400 mt-1">1 hour ago</p>
+                                </div>
+                                <div class="p-3 hover:bg-slate-50 rounded-lg text-xs transition-colors border-l-4 border-blue-500">
+                                    <p class="font-bold text-slate-900 mb-0.5">Technician Logged On</p>
+                                    <p class="text-slate-500">Sarah Chen has started her shift in Jersey City territory.</p>
+                                    <p class="text-[10px] text-slate-400 mt-1">15 minutes ago</p>
+                                </div>
+                            </div>
+                            <div class="p-3 bg-slate-50 border-t border-slate-100 rounded-b-xl text-center">
+                                <button onclick="switchTab('notifications-page')" class="text-[10px] font-bold text-blue-600 hover:underline">View All Notifications</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-8 w-[1px] bg-slate-200 mx-2"></div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-right">
+                            <p class="text-xs font-bold">Christian Chavez</p>
+                            <p class="text-[10px] text-slate-500 uppercase tracking-wider">VP New Jersey</p>
+                        </div>
+                        <div class="w-9 h-9 bg-blue-100 rounded-full border border-blue-200 flex items-center justify-center text-blue-700 font-bold">
+                            CC
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="p-8 max-w-7xl mx-auto">
+                
+                <!-- Dashboard Content -->
+                <div id="dashboard" class="tab-content active animate-in">
+                    <div class="space-y-8">
+                        <!-- Top Row Clickable Stats -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <button onclick="showDemoInfo('units')" class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-start justify-between hover:border-blue-200 hover:shadow-md transition-all text-left">
+                                <div><p class="text-sm font-medium text-slate-500 mb-1">Total Units</p><h3 class="text-2xl font-bold text-slate-900">146</h3><p class="text-xs text-slate-400 mt-1">Active in NJ Portfolio</p></div>
+                                <div class="p-3 rounded-lg bg-blue-50 text-blue-600"><i data-lucide="activity"></i></div>
+                            </button>
+                            <button onclick="showDemoInfo('attention')" class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-start justify-between hover:border-amber-200 hover:shadow-md transition-all text-left">
+                                <div><p class="text-sm font-medium text-slate-500 mb-1">Needs Attention</p><h3 class="text-2xl font-bold text-slate-900">12</h3><p class="text-xs text-slate-400 mt-1">Low health scores</p></div>
+                                <div class="p-3 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="alert-triangle"></i></div>
+                            </button>
+                            <button onclick="showDemoInfo('compliance')" class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-start justify-between hover:border-emerald-200 hover:shadow-md transition-all text-left">
+                                <div><p class="text-sm font-medium text-slate-500 mb-1">Compliance Rate</p><h3 class="text-2xl font-bold text-slate-900">98.2%</h3><p class="text-xs text-slate-400 mt-1">State inspections current</p></div>
+                                <div class="p-3 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="check-circle-2"></i></div>
+                            </button>
+                            <button onclick="showDemoInfo('response')" class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-start justify-between hover:border-indigo-200 hover:shadow-md transition-all text-left">
+                                <div><p class="text-sm font-medium text-slate-500 mb-1">Avg Response</p><h3 class="text-2xl font-bold text-slate-900">42m</h3><p class="text-xs text-slate-400 mt-1">Emergency repair time</p></div>
+                                <div class="p-3 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="clock"></i></div>
+                            </button>
+                        </div>
+
+                        <!-- Middle Section -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                                <div class="flex items-center justify-between mb-6">
+                                    <h2 class="font-bold text-slate-800 flex items-center gap-2"><i data-lucide="trending-up" class="text-blue-600"></i> Predictive Health Monitoring</h2>
+                                    <button onclick="switchTab('fleet')" class="text-blue-600 text-xs font-bold hover:underline">View All Units</button>
+                                </div>
+                                
+                                <!-- Filters and Sorting Grid -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                                    <!-- Health Status Filter -->
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-400 uppercase mb-2">Health Index</label>
+                                        <div class="flex gap-2 overflow-x-auto pb-1">
+                                            <button onclick="filterHealth('all')" id="hfilter-all" class="health-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 transition-all border border-transparent">All Units</button>
+                                            <button onclick="filterHealth('Operational')" id="hfilter-Operational" class="health-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-500 border border-slate-100 hover:bg-slate-50 transition-all">Operational</button>
+                                            <button onclick="filterHealth('Warning')" id="hfilter-Warning" class="health-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-500 border border-slate-100 hover:bg-slate-50 transition-all">Warning</button>
+                                            <button onclick="filterHealth('Maintenance')" id="hfilter-Maintenance" class="health-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-500 border border-slate-100 hover:bg-slate-50 transition-all">Maintenance</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Sorting Feature -->
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-400 uppercase mb-2">Sort Results</label>
+                                        <div class="relative w-full max-w-[200px]">
+                                            <select onchange="handleSort(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none">
+                                                <option value="id-asc">Unit ID (A-Z)</option>
+                                                <option value="id-desc">Unit ID (Z-A)</option>
+                                                <option value="health-asc">Health (Lowest First)</option>
+                                                <option value="health-desc">Health (Highest First)</option>
+                                                <option value="date-asc">Inspection (Soonest First)</option>
+                                                <option value="date-desc">Inspection (Furthest First)</option>
+                                            </select>
+                                            <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                                <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="overflow-x-auto max-h-[500px]">
+                                    <table class="w-full text-left">
+                                        <thead>
+                                            <tr class="text-slate-400 text-xs border-b border-slate-50 uppercase tracking-wider sticky top-0 bg-white">
+                                                <th class="pb-3 font-semibold">Unit ID</th>
+                                                <th class="pb-3 font-semibold">Building</th>
+                                                <th class="pb-3 font-semibold text-center">Health Index</th>
+                                                <th class="pb-3 font-semibold">Status</th>
+                                                <th class="pb-3 font-semibold">Next Inspection</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="elevator-table-body" class="text-sm">
+                                            <!-- Injected by JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                                <h2 class="font-bold text-slate-800 mb-6 flex items-center gap-2"><i data-lucide="map-pin" class="text-blue-600"></i> New Jersey Dispatch</h2>
+                                <div class="space-y-6">
+                                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                                        <p class="text-xs text-slate-400 uppercase font-bold mb-3">Active Service Vehicles</p>
+                                        <div class="flex items-center justify-between mb-2"><span class="text-sm font-medium">North NJ Route</span><span class="text-xs font-bold text-emerald-600">4 Active</span></div>
+                                        <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden"><div class="bg-blue-600 h-full w-[80%] transition-all duration-1000"></div></div>
+                                    </div>
+                                    <div class="space-y-4">
+                                        <p class="text-xs text-slate-400 uppercase font-bold">Upcoming Compliance Dates</p>
+                                        <div onclick="openVault()" class="flex gap-4 items-start cursor-pointer hover:bg-slate-50 p-2 rounded-lg transition-colors">
+                                            <div class="bg-blue-50 text-blue-600 p-2 rounded-lg shrink-0"><i data-lucide="calendar"></i></div>
+                                            <div><p class="text-sm font-bold">Hoboken State Audit</p><p class="text-xs text-slate-500">March 15, 2024</p></div>
+                                        </div>
+                                    </div>
+                                    <button onclick="switchTab('technicians')" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-lg shadow-blue-100">
+                                        <i data-lucide="map-pin"></i> View NJ Service Map
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Field Tools -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div id="dispatch-btn" onclick="simulateDispatch()" class="bg-white p-6 rounded-xl border border-slate-100 flex items-center gap-5 group cursor-pointer hover:border-blue-200 hover:shadow-md transition-all relative overflow-hidden">
+                                <div id="dispatch-loading" class="absolute inset-0 bg-white/90 hidden items-center justify-center z-10 backdrop-blur-sm">
+                                    <div class="flex items-center gap-3 text-blue-600 font-bold animate-pulse"><i data-lucide="wrench" class="animate-spin"></i> Locating Tech...</div>
+                                </div>
+                                <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"><i data-lucide="wrench"></i></div>
+                                <div><h3 class="font-bold text-slate-800">Dispatch Request</h3><p class="text-sm text-slate-500">Send technician to NJ jobsite</p></div>
+                                <i data-lucide="chevron-right" class="ml-auto text-slate-300 group-hover:text-blue-600"></i>
+                            </div>
+                            <div onclick="openVault()" class="bg-white p-6 rounded-xl border border-slate-100 flex items-center gap-5 group cursor-pointer hover:border-emerald-200 hover:shadow-md transition-all">
+                                <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"><i data-lucide="clipboard-check"></i></div>
+                                <div><h3 class="font-bold text-slate-800">Compliance Vault</h3><p class="text-sm text-slate-500">NJ Safety Certificates (PDF)</p></div>
+                                <i data-lucide="chevron-right" class="ml-auto text-slate-300 group-hover:text-emerald-600"></i>
+                            </div>
+                            <div onclick="switchTab('analytics')" class="bg-white p-6 rounded-xl border border-slate-100 flex items-center gap-5 group cursor-pointer hover:border-indigo-200 hover:shadow-md transition-all">
+                                <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"><i data-lucide="bar-chart-3"></i></div>
+                                <div><h3 class="font-bold text-slate-800">Analytics Reports</h3><p class="text-sm text-slate-500">AI Custom Reporting Bot</p></div>
+                                <i data-lucide="chevron-right" class="ml-auto text-slate-300 group-hover:text-indigo-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fleet Content -->
+                <div id="fleet" class="tab-content animate-in">
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl font-bold">New Jersey Fleet Management</h2>
+                            <button onclick="openAddUnitModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-bold shadow-lg shadow-blue-100 hover:bg-blue-700 transition-colors">
+                                <i data-lucide="plus"></i> Add New Unit
+                            </button>
+                        </div>
+                        <div class="bg-white rounded-xl border border-slate-100 overflow-hidden shadow-sm">
+                            <div class="p-6">
+                                <div id="fleet-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    <!-- Injected by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enhanced Technicians Content -->
+                <div id="technicians" class="tab-content animate-in">
+                    <div class="space-y-8">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl font-bold">Technician Dispatch Center</h2>
+                            <div class="flex items-center gap-4">
+                                <span class="text-xs bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200 font-bold animate-pulse">3 UNITS OFFLINE</span>
+                                <p id="tech-count-text" class="text-sm text-slate-500 font-medium">Loading active members...</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <!-- Live Roster with Actions -->
+                            <div class="lg:col-span-2 space-y-6">
+                                <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm flex flex-col h-[650px]">
+                                    <div class="p-6 border-b border-slate-50 flex justify-between items-center bg-slate-50/50 sticky top-0 z-10">
+                                        <h3 class="font-bold">Active NJ Roster</h3>
+                                        <button class="text-blue-600 text-xs font-bold hover:underline">Broadcast to All</button>
+                                    </div>
+                                    
+                                    <!-- Status Filter Bar -->
+                                    <div class="px-6 py-3 bg-white border-b border-slate-50 flex gap-2 overflow-x-auto sticky top-[73px] z-10">
+                                        <button onclick="filterTechs('all')" id="filter-all" class="tech-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 transition-all">All Members</button>
+                                        <button onclick="filterTechs('Available')" id="filter-Available" class="tech-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-500 border border-slate-100 hover:bg-slate-50 transition-all">Available</button>
+                                        <button onclick="filterTechs('On-site')" id="filter-On-site" class="tech-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-500 border border-slate-100 hover:bg-slate-50 transition-all">On-site</button>
+                                        <button onclick="filterTechs('On-route')" id="filter-On-route" class="tech-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-500 border border-slate-100 hover:bg-slate-50 transition-all">On-route</button>
+                                    </div>
+
+                                    <div id="tech-roster" class="divide-y divide-slate-50 overflow-y-auto">
+                                        <!-- Injected by JS with Assign buttons -->
+                                    </div>
+                                </div>
+
+                                <!-- Recent Activity Log -->
+                                <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
+                                    <div class="p-6 border-b border-slate-50">
+                                        <h3 class="font-bold">Live Activity Log</h3>
+                                    </div>
+                                    <div id="tech-log" class="p-4 space-y-4 max-h-[300px] overflow-y-auto">
+                                        <!-- Injected by JS -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Live NJ Territory Map (Google Maps Aesthetic Update) -->
+                            <div id="nj-map-outer" class="map-container-outer bg-white rounded-2xl p-1 text-slate-900 relative overflow-hidden min-h-[400px] shadow-sm border border-slate-200">
+                                <div class="space-y-0 relative z-10 h-full flex flex-col">
+                                    <div class="flex-1 min-h-[650px] map-view-area nj-map-bg flex flex-col relative overflow-hidden rounded-2xl">
+                                        <!-- Google Maps UI Overlay -->
+                                        <div class="map-search-overlay">
+                                            <div class="bg-white rounded-lg shadow-lg border border-slate-100 p-2 flex items-center gap-3">
+                                                <i data-lucide="menu" class="w-5 h-5 text-slate-400"></i>
+                                                <input type="text" placeholder="Search NJ Dispatch Area" class="flex-1 text-sm outline-none border-none">
+                                                <i data-lucide="search" class="w-5 h-5 text-blue-500"></i>
+                                                <div class="w-[1px] h-6 bg-slate-200 mx-1"></div>
+                                                <i data-lucide="navigation" class="w-5 h-5 text-blue-500"></i>
+                                            </div>
+                                        </div>
+
+                                        <div class="map-controls-overlay">
+                                            <button onclick="zoomMap(1.2)" class="w-10 h-10 bg-white rounded-md shadow-lg border border-slate-200 flex items-center justify-center font-bold text-xl hover:bg-slate-50">+</button>
+                                            <button onclick="zoomMap(0.8)" class="w-10 h-10 bg-white rounded-md shadow-lg border border-slate-200 flex items-center justify-center font-bold text-xl hover:bg-slate-50">−</button>
+                                            <button onclick="resetMapView()" class="w-10 h-10 bg-white rounded-md shadow-lg border border-slate-200 flex items-center justify-center mt-2 hover:bg-slate-50">
+                                                <i data-lucide="crosshair" class="w-5 h-5 text-slate-600"></i>
+                                            </button>
+                                            <button onclick="toggleExpandMap()" class="w-10 h-10 bg-white rounded-md shadow-lg border border-slate-200 flex items-center justify-center hover:bg-slate-50">
+                                                <i data-lucide="maximize" class="w-5 h-5 text-slate-600"></i>
+                                            </button>
+                                        </div>
+
+                                        <!-- New Jersey State Outline Wrapper -->
+                                        <div id="map-zoom-container" class="map-zoom-wrapper">
+                                            <div class="relative w-full h-full flex items-center justify-center p-8">
+                                                <svg viewBox="0 0 400 800" class="h-full w-auto">
+                                                    <!-- High accuracy NJ Path styled like land in Google Maps -->
+                                                    <path d="M226.7,35.2c5.4,1.8,11.2,4.3,16.5,8.1c8.1,5.7,16.2,14.4,24.3,21.6c8.1,7.2,16.2,14.4,24.3,21.6c8.1,7.2,10.8,10.8,13.5,18c2.7,7.2,5.4,14.4,8.1,21.6 c2.7,7.2,5.4,14.4,8.1,21.6c2.7,7.2,0,14.4-5.4,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6 c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6 c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6 c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6c-5.4,7.2-10.8,14.4-16.2,21.6 c-5.4,7.2-10.8,14.4-16.2,21.6" 
+                                                        fill="#fefefe" stroke="#d1d5db" stroke-width="2.5"/>
+                                                </svg>
+                                                <!-- Dynamic Map Markers Overlay inside the zoom wrapper -->
+                                                <div id="map-markers" class="absolute inset-0 z-20 pointer-events-none">
+                                                    <!-- Markers injected by JS as standard pins -->
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Map Data Footer -->
+                                        <div class="mt-auto p-3 bg-white/90 border-t border-slate-200 text-[9px] font-bold text-slate-400 z-30 flex justify-between">
+                                            <span>©2024 Metro Elevator NJ - Map Data v4.2</span>
+                                            <span class="font-mono" id="sync-timer">00:00:00</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compliance Vault (Modal-like view) -->
+                <div id="compliance-vault" class="tab-content animate-in">
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <button onclick="switchTab('dashboard')" class="p-2 hover:bg-slate-100 rounded-full transition-colors"><i data-lucide="x"></i></button>
+                                <h2 class="text-2xl font-bold">Compliance Vault</h2>
+                            </div>
+                            <button class="px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium flex items-center gap-2"><i data-lucide="download"></i> Batch Export</button>
+                        </div>
+                        <div id="vault-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications History Page -->
+                <div id="notifications-page" class="tab-content animate-in">
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <button onclick="switchTab('dashboard')" class="p-2 hover:bg-slate-100 rounded-full transition-colors"><i data-lucide="chevron-left"></i></button>
+                                <h2 class="text-2xl font-bold">Notification History</h2>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="markAllRead()" class="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors">Mark all as read</button>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
+                            <div class="p-4 border-b border-slate-50 bg-slate-50/30 flex justify-between items-center">
+                                <span id="notification-filter-text" class="text-xs font-bold text-slate-500 uppercase">Showing All Activity</span>
+                                <div class="flex gap-4">
+                                    <button class="text-xs text-blue-600 font-bold hover:underline">Export Log</button>
+                                </div>
+                            </div>
+                            <div id="full-notification-list" class="divide-y divide-slate-100">
+                                <!-- Injected by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Analytics Chatbot Content -->
+                <div id="analytics" class="tab-content animate-in h-[calc(100vh-160px)]">
+                    <div class="flex h-full gap-8">
+                        <!-- Bot Chat Column -->
+                        <div class="flex-1 bg-white rounded-2xl border border-slate-100 flex flex-col overflow-hidden shadow-sm">
+                            <div class="p-4 border-b border-slate-50 flex items-center justify-between bg-indigo-50/30">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white">
+                                        <i data-lucide="bot" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-sm font-bold">Metro AI Analytics</h3>
+                                        <p class="text-[10px] text-indigo-500 font-bold uppercase tracking-widest">Active NJ Data Model v4.2</p>
+                                    </div>
+                                </div>
+                                <button onclick="clearChat()" class="p-2 hover:bg-slate-100 rounded-lg transition-colors">
+                                    <i data-lucide="rotate-ccw" class="w-4 h-4 text-slate-400"></i>
+                                </button>
+                            </div>
+
+                            <!-- Chat Messages -->
+                            <div id="chat-messages" class="flex-1 p-6 overflow-y-auto space-y-4">
+                                <div class="flex gap-3">
+                                    <div class="w-7 h-7 bg-indigo-100 rounded flex items-center justify-center text-indigo-600 shrink-0"><i data-lucide="bot" class="w-4 h-4"></i></div>
+                                    <div class="bg-indigo-50 p-3 rounded-2xl rounded-tl-none text-sm chat-bubble">
+                                        Hello, I'm the Metro NJ Analytics bot. I can generate custom reports for your portfolio. What would you like to see?
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Suggested Queries -->
+                            <div class="p-4 border-t border-slate-50 bg-slate-50/30">
+                                <p class="text-[10px] text-slate-400 uppercase font-bold mb-3">Suggested Reports</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="sendQuery('Fleet Health Summary')" class="px-3 py-1.5 bg-white border border-slate-200 rounded-full text-xs font-medium hover:border-indigo-400 hover:text-indigo-600 transition-all">Fleet Health Summary</button>
+                                    <button onclick="sendQuery('High-Traffic Energy Analysis')" class="px-3 py-1.5 bg-white border border-slate-200 rounded-full text-xs font-medium hover:border-indigo-400 hover:text-indigo-600 transition-all">High-Traffic Energy Analysis</button>
+                                    <button onclick="sendQuery('NJ Compliance Expiration Forecast')" class="px-3 py-1.5 bg-white border border-slate-200 rounded-full text-xs font-medium hover:border-indigo-400 hover:text-indigo-600 transition-all">Compliance Forecast</button>
+                                </div>
+                            </div>
+
+                            <!-- Input Area -->
+                            <div class="p-4 border-t border-slate-50 flex gap-2">
+                                <input id="chat-input" type="text" placeholder="Type a custom query (e.g., Show me Hoboken downtime)..." class="flex-1 bg-slate-100 border-none outline-none px-4 py-2 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 transition-all">
+                                <button onclick="sendQuery(document.getElementById('chat-input').value)" class="bg-indigo-600 text-white p-2 rounded-xl hover:bg-indigo-700 transition-colors">
+                                    <i data-lucide="send" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Results/Viz Column -->
+                        <div id="bot-viz" class="w-[400px] flex flex-col gap-6">
+                            <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex-1 flex flex-col">
+                                <h3 class="text-sm font-bold mb-4 flex items-center gap-2">
+                                    <i data-lucide="layout" class="text-indigo-600 w-4 h-4"></i> Report Preview
+                                </h3>
+                                <div id="viz-content" class="flex-1 flex flex-col items-center justify-center text-center space-y-4">
+                                    <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-200">
+                                        <i data-lucide="pie-chart" class="w-8 h-8"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-bold text-slate-700">No report generated</p>
+                                        <p class="text-xs text-slate-400">Select a suggested query to begin</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Generic Demo Info Modal -->
+    <div id="demo-info-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-6 w-[450px] shadow-2xl animate-in slide-in-from-bottom-4">
+            <div class="flex justify-between items-start mb-4">
+                <h3 id="demo-title" class="text-lg font-bold">Quick Insights</h3>
+                <button onclick="closeDemoModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x"></i></button>
+            </div>
+            <div id="demo-body" class="space-y-4 text-sm text-slate-600">
+                <!-- Content injected via JS -->
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-50">
+                <button onclick="closeDemoModal()" class="w-full bg-slate-100 text-slate-600 py-2.5 rounded-xl font-bold hover:bg-slate-200 transition-all">Close Details</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fault Details Modal -->
+    <div id="fault-details-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-6 w-[500px] shadow-2xl animate-in slide-in-from-bottom-4">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h3 id="fault-unit-id" class="text-xl font-bold">Fault Analysis</h3>
+                    <p id="fault-building" class="text-slate-500 text-sm">Building Name</p>
+                </div>
+                <button onclick="closeFaultModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x"></i></button>
+            </div>
+            
+            <div class="mb-6 flex items-center gap-4 p-4 bg-slate-50 rounded-xl">
+                <div id="fault-health-gauge" class="w-16 h-16 rounded-full border-4 flex items-center justify-center text-sm font-bold">
+                    --%
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-slate-400 uppercase">Current Performance</p>
+                    <p id="fault-health-desc" class="text-sm font-bold text-slate-800">Status Description</p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Active Degradation Factors</h4>
+                <div id="fault-list" class="space-y-2">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <div class="mt-8 pt-4 border-t border-slate-100 flex gap-3">
+                <button onclick="simulateDispatch()" class="flex-1 bg-blue-600 text-white py-3 rounded-xl text-sm font-bold hover:bg-blue-700 transition-all">Schedule Urgent Repair</button>
+                <button onclick="closeFaultModal()" class="flex-1 bg-slate-100 text-slate-600 py-3 rounded-xl text-sm font-bold hover:bg-slate-200 transition-all">Acknowledge</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fleet Modals -->
+    <!-- Add Unit Modal -->
+    <div id="add-unit-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-6 w-[400px] shadow-2xl animate-in slide-in-from-bottom-4">
+            <h3 class="text-lg font-bold mb-4">Add New Unit</h3>
+            <form onsubmit="handleAddUnit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Building Name</label>
+                    <input type="text" id="new-building" required placeholder="e.g. Trenton Tech Hub" class="w-full bg-slate-100 p-3 rounded-xl border-none text-sm font-medium">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Location City</label>
+                    <input type="text" id="new-location" required placeholder="e.g. Trenton" class="w-full bg-slate-100 p-3 rounded-xl border-none text-sm font-medium">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">ID Number</label>
+                        <input type="text" id="new-id" required placeholder="ELV-XXX" class="w-full bg-slate-100 p-3 rounded-xl border-none text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Health %</label>
+                        <input type="number" id="new-health" required min="1" max="100" value="100" class="w-full bg-slate-100 p-3 rounded-xl border-none text-sm font-medium">
+                    </div>
+                </div>
+                <div class="pt-4 space-y-2">
+                    <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition-all">Provision Asset</button>
+                    <button type="button" onclick="closeAddUnitModal()" class="w-full text-slate-400 py-2 text-sm font-bold hover:text-slate-600 transition-all">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Unit Diagnostics Modal -->
+    <div id="diagnostics-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-slate-900 text-emerald-400 rounded-2xl p-6 w-[500px] shadow-2xl animate-in zoom-in-95 border border-slate-700">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h3 id="diag-unit-id" class="text-xl font-mono font-bold">SYSTEM_DIAG_ELV-101</h3>
+                    <p class="text-slate-500 text-xs font-mono">UPLINK_STATUS: ACTIVE_TELEMETRY</p>
+                </div>
+                <button onclick="closeDiagnosticsModal()" class="text-slate-500 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="p-3 bg-slate-800 rounded-xl border border-slate-700">
+                    <p class="text-[10px] text-slate-500 uppercase mb-1">Motor Temperature</p>
+                    <p id="diag-temp" class="text-lg font-mono">42.4°C</p>
+                </div>
+                <div class="p-3 bg-slate-800 rounded-xl border border-slate-700">
+                    <p class="text-[10px] text-slate-500 uppercase mb-1">Door Cycle Count</p>
+                    <p id="diag-cycles" class="text-lg font-mono">84,102</p>
+                </div>
+                <div class="p-3 bg-slate-800 rounded-xl border border-slate-700">
+                    <p class="text-[10px] text-slate-500 uppercase mb-1">Leveling Accuracy</p>
+                    <p class="text-lg font-mono">+/- 0.2mm</p>
+                </div>
+                <div class="p-3 bg-slate-800 rounded-xl border border-slate-700">
+                    <p class="text-[10px] text-slate-500 uppercase mb-1">Brake Tension</p>
+                    <p class="text-lg font-mono text-emerald-500">OPTIMAL</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-[10px] h-32 overflow-y-auto mb-6" id="diag-log">
+                <p>> INIT_DIAGNOSTIC_SEQUENCE...</p>
+                <p>> HANDSHAKE_SUCCESSFUL</p>
+                <p>> SENSORS_ONLINE</p>
+                <p class="text-emerald-500">> NO_FAULTS_DETECTED</p>
+            </div>
+
+            <button onclick="closeDiagnosticsModal()" class="w-full bg-emerald-600 text-slate-900 py-3 rounded-xl font-bold hover:bg-emerald-500 transition-all uppercase tracking-widest text-xs">Acknowledge Readout</button>
+        </div>
+    </div>
+
+    <!-- Unit History Modal -->
+    <div id="history-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-6 w-[550px] shadow-2xl animate-in slide-in-from-bottom-4 max-h-[80vh] flex flex-col">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h3 id="history-unit-id" class="text-xl font-bold">Service History</h3>
+                    <p id="history-building" class="text-slate-500 text-sm">Building Name</p>
+                </div>
+                <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x"></i></button>
+            </div>
+            
+            <div id="history-list" class="flex-1 overflow-y-auto pr-2 space-y-4">
+                <!-- Injected via JS -->
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-50 flex gap-3">
+                <button class="flex-1 bg-slate-900 text-white py-2.5 rounded-xl text-sm font-bold">Download Full Ledger</button>
+                <button onclick="closeHistoryModal()" class="flex-1 bg-slate-100 text-slate-600 py-2.5 rounded-xl text-sm font-bold">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assign Modal -->
+    <div id="assign-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl p-6 w-[400px] shadow-2xl animate-in slide-in-from-bottom-4">
+            <h3 class="text-lg font-bold mb-4">Assign Technician</h3>
+            <p id="assign-tech-name" class="text-sm text-slate-500 mb-6 font-bold"></p>
+            <div class="space-y-4">
+                <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Target Building</label>
+                <select id="assign-target" class="w-full bg-slate-100 p-3 rounded-xl border-none text-sm font-medium">
+                    <option value="Newark Medical">Newark Medical (Urgent Repair)</option>
+                    <option value="Jersey City Tower">Jersey City Tower (Warning)</option>
+                    <option value="Morristown Commons">Morristown Commons (Routine)</option>
+                </select>
+                <button onclick="confirmAssignment()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition-all mt-4">Confirm Dispatch</button>
+                <button onclick="closeAssignModal()" class="w-full text-slate-400 py-2 rounded-xl text-sm font-bold hover:text-slate-600 transition-all">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // System Current Date Reference
+        const SYSTEM_DATE = new Date('2026-04-08');
+
+        // Programmatically generate 146 elevator units with unique dates
+        const njCities = ['Hoboken', 'Jersey City', 'Newark', 'Princeton', 'Morristown', 'Trenton', 'New Brunswick', 'Paterson', 'Edison', 'Elizabeth'];
+        const buildings = ['Plaza', 'Tower', 'Medical', 'Suites', 'Commons', 'Square', 'Center', 'Annex', 'Highrise', 'Heights'];
+
+        // Map cities to map coordinates (%)
+        const cityCoords = {
+            'Hoboken': { t: 25, l: 75 },
+            'Jersey City': { t: 30, l: 72 },
+            'Newark': { t: 28, l: 65 },
+            'Princeton': { t: 55, l: 45 },
+            'Morristown': { t: 32, l: 52 },
+            'Trenton': { t: 60, l: 38 },
+            'New Brunswick': { t: 45, l: 58 },
+            'Paterson': { t: 20, l: 62 },
+            'Edison': { t: 42, l: 62 },
+            'Elizabeth': { t: 35, l: 68 }
+        };
+
+        let elevators = [];
+        for (let i = 0; i < 146; i++) {
+            const city = njCities[i % njCities.length];
+            const buildType = buildings[i % buildings.length];
+            const health = i < 5 ? (98 - (i * 10)) : Math.floor(Math.random() * (100 - 75) + 75); 
+            
+            // Distribute unique inspection dates starting from 1 week from system date
+            const inspectionDate = new Date(SYSTEM_DATE);
+            inspectionDate.setDate(SYSTEM_DATE.getDate() + 7 + (i * 3));
+            
+            elevators.push({
+                id: `ELV-${1000 + i}`,
+                building: i < 5 ? ['Hoboken Plaza', 'Jersey City Tower', 'Newark Medical', 'Princeton Suites', 'Morristown Commons'][i] : `${city} ${buildType}`,
+                status: health > 85 ? 'Operational' : (health > 70 ? 'Warning' : 'Maintenance'),
+                health: health,
+                lastService: '2024-01-01',
+                nextInspection: inspectionDate.toISOString().split('T')[0],
+                location: i < 5 ? ['Hoboken', 'Jersey City', 'Newark', 'Princeton', 'Morristown'][i] : city
+            });
+        }
+
+        const technicians = [
+            { id: 'TECH-1', name: 'Mike Ross', status: 'On-site', location: 'Hoboken', phone: '201-555-0123' },
+            { id: 'TECH-2', name: 'Sarah Chen', status: 'Available', location: 'Jersey City', phone: '201-555-0124' },
+            { id: 'TECH-3', name: 'John Doe', status: 'Available', location: 'Newark', phone: '201-555-0125' },
+            { id: 'TECH-4', name: 'Emily White', status: 'On-route', location: 'Princeton', phone: '201-555-0126' },
+            { id: 'TECH-5', name: 'David Miller', status: 'Available', location: 'Trenton', phone: '201-555-0127' },
+            { id: 'TECH-6', name: 'James Wilson', status: 'On-site', location: 'Morristown', phone: '201-555-0128' },
+            { id: 'TECH-7', name: 'Robert Brown', status: 'Available', location: 'New Brunswick', phone: '201-555-0129' },
+            { id: 'TECH-8', name: 'Linda Davis', status: 'On-route', location: 'Paterson', phone: '201-555-0130' },
+            { id: 'TECH-9', name: 'Patricia Taylor', status: 'Available', location: 'Edison', phone: '201-555-0131' },
+            { id: 'TECH-10', name: 'Michael Moore', status: 'On-site', location: 'Elizabeth', phone: '201-555-0132' },
+            { id: 'TECH-11', name: 'Richard Anderson', status: 'Available', location: 'Hoboken', phone: '201-555-0133' },
+            { id: 'TECH-12', name: 'Joseph Thomas', status: 'Available', location: 'Jersey City', phone: '201-555-0134' },
+            { id: 'TECH-13', name: 'Thomas Jackson', status: 'On-route', location: 'Newark', phone: '201-555-0135' },
+            { id: 'TECH-14', name: 'Christopher White', status: 'Available', location: 'Princeton', phone: '201-555-0136' },
+            { id: 'TECH-15', name: 'Daniel Harris', status: 'On-site', location: 'Morristown', phone: '201-555-0137' },
+            { id: 'TECH-16', name: 'Matthew Martin', status: 'Available', location: 'Trenton', phone: '201-555-0138' },
+            { id: 'TECH-17', name: 'Anthony Thompson', status: 'Available', location: 'New Brunswick', phone: '201-555-0139' },
+            { id: 'TECH-18', name: 'Mark Garcia', status: 'On-route', location: 'Paterson', phone: '201-555-0140' },
+            { id: 'TECH-19', name: 'Donald Martinez', status: 'Available', location: 'Edison', phone: '201-555-0141' },
+            { id: 'TECH-20', name: 'Paul Robinson', status: 'On-site', location: 'Elizabeth', phone: '201-555-0142' },
+            { id: 'TECH-21', name: 'George Clark', status: 'Available', location: 'Hoboken', phone: '201-555-0143' },
+            { id: 'TECH-22', name: 'Steven Rodriguez', status: 'Available', location: 'Jersey City', phone: '201-555-0144' }
+        ];
+
+        const documents = [
+            { id: 'DOC-01', title: 'Annual Safety Inspection', date: '2023-12-10', building: 'Hoboken Plaza', type: 'Certificate' },
+            { id: 'DOC-02', title: 'Fire Service Testing', date: '2024-01-05', building: 'Jersey City Tower', type: 'Compliance' },
+            { id: 'DOC-03', title: 'Hydraulic Pressure Test', date: '2023-11-15', building: 'Newark Medical', type: 'Maintenance' },
+            { id: 'DOC-04', title: 'Governor Over-speed Test', date: '2023-09-20', building: 'Princeton Suites', type: 'Safety' },
+        ];
+
+        const logEntries = [
+            { id: 1, time: '10:42 AM', type: 'Dispatch', message: 'Mike R. assigned to Hoboken Plaza' },
+            { id: 2, time: '09:15 AM', type: 'Status', message: 'ELV-205 flagged for motor vibration' },
+            { id: 3, time: '08:30 AM', type: 'Arrival', message: 'Emily W. arrived at Princeton Suites' }
+        ];
+
+        const fullNotifications = [
+            { id: 1, type: 'Critical', title: 'Door Safety Bypass Detected', building: 'Newark Medical', time: '10:58 AM', desc: 'Unit ELV-309 reported a hard bypass on level 4 outer door locks. Unit has been remotely locked out.', status: 'unread' },
+            { id: 2, type: 'Compliance', title: 'Inspection Window Closing', building: 'Hoboken Plaza', time: '09:45 AM', desc: 'Annual certificates for Hoboken Plaza expire in 48 hours. Schedule verified for tomorrow morning.', status: 'unread' },
+            { id: 3, type: 'System', title: 'Technician Shift Start', building: 'Jersey City', time: '08:15 AM', desc: 'Sarah Chen (Senior Tech) is now active in the Jersey City territory.', status: 'unread' },
+            { id: 4, type: 'Maintenance', title: 'Predictive Fault Alert', building: 'Morristown Commons', time: 'Yesterday', desc: 'ELV-512 motor drive temperature trending 15% above seasonal baseline. Proactive maintenance suggested.', status: 'read' },
+            { id: 5, type: 'System', title: 'Service Report Uploaded', building: 'Princeton Suites', time: 'Yesterday', desc: 'Emily White uploaded service report for ELV-442 quarterly inspection.', status: 'read' },
+            { id: 6, type: 'Compliance', title: 'State License Renewed', building: 'NJ Portfolio', time: '2 Days ago', desc: 'Annual operational licenses for all Central NJ units have been successfully renewed.', status: 'read' }
+        ];
+
+        let notifCount = 3;
+        let selectedTechForAssign = null;
+        let mapZoom = 1;
+        let currentHealthFilter = 'all';
+        let currentSortKey = 'id-asc';
+        let currentSearchQuery = '';
+
+        // Initialize Icons
+        function init() {
+            lucide.createIcons();
+            applyFilters();
+            renderTechnicians(technicians);
+            renderVault(documents);
+            renderLog(logEntries);
+            renderNotificationsPage();
+            renderMapMarkers(technicians);
+            startClock();
+        }
+
+        function startClock() {
+            setInterval(() => {
+                const now = new Date();
+                const timerEl = document.getElementById('sync-timer');
+                if (timerEl) timerEl.innerText = now.toLocaleTimeString([], { hour12: false });
+            }, 1000);
+        }
+
+        // Map Zoom and Expansion Logic
+        function zoomMap(factor) {
+            mapZoom *= factor;
+            if (mapZoom < 0.5) mapZoom = 0.5;
+            if (mapZoom > 4) mapZoom = 4;
+            const container = document.getElementById('map-zoom-container');
+            if (container) container.style.transform = `scale(${mapZoom})`;
+        }
+
+        function resetMapView() {
+            mapZoom = 1;
+            const container = document.getElementById('map-zoom-container');
+            if (container) container.style.transform = `scale(1)`;
+        }
+
+        function toggleExpandMap() {
+            const outer = document.getElementById('nj-map-outer');
+            if (outer) outer.classList.toggle('expanded');
+            lucide.createIcons();
+        }
+
+        // Tab Switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            const targetTab = document.getElementById(tabId);
+            if (targetTab) targetTab.classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('bg-blue-600', 'text-white', 'bg-indigo-600');
+                b.classList.add('text-slate-400', 'hover:bg-slate-800');
+            });
+            
+            const activeBtn = document.getElementById('nav-' + (tabId === 'compliance-vault' ? 'compliance' : (tabId === 'notifications-page' ? 'dashboard' : tabId)));
+            if(activeBtn) {
+                const color = tabId === 'analytics' ? 'bg-indigo-600' : 'bg-blue-600';
+                activeBtn.classList.add(color, 'text-white');
+                activeBtn.classList.remove('text-slate-400', 'hover:bg-slate-800');
+            }
+        }
+
+        function openVault() {
+            switchTab('compliance-vault');
+        }
+
+        // Search and Filter Logic
+        function handleSearch(query) {
+            currentSearchQuery = query;
+            applyFilters();
+        }
+
+        function filterHealth(status) {
+            currentHealthFilter = status;
+            document.querySelectorAll('.health-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-50', 'text-blue-600', 'border-blue-200', 'bg-slate-100', 'text-slate-600');
+                btn.classList.add('bg-white', 'text-slate-500', 'border-slate-100');
+            });
+            const activeBtn = document.getElementById('hfilter-' + status);
+            if (status === 'all') {
+                activeBtn.classList.add('bg-slate-100', 'text-slate-600');
+            } else {
+                activeBtn.classList.add('bg-blue-50', 'text-blue-600', 'border-blue-200');
+                activeBtn.classList.remove('border-slate-100');
+            }
+            applyFilters();
+        }
+
+        function handleSort(val) {
+            currentSortKey = val;
+            applyFilters();
+        }
+
+        function applyFilters() {
+            let filtered = elevators.filter(e => {
+                const matchesSearch = e.building.toLowerCase().includes(currentSearchQuery.toLowerCase()) || 
+                                     e.id.toLowerCase().includes(currentSearchQuery.toLowerCase());
+                const matchesHealth = currentHealthFilter === 'all' || e.status === currentHealthFilter;
+                return matchesSearch && matchesHealth;
+            });
+
+            // Sorting Logic
+            const [key, order] = currentSortKey.split('-');
+            filtered.sort((a, b) => {
+                let valA, valB;
+                if (key === 'health') {
+                    valA = a.health;
+                    valB = b.health;
+                } else if (key === 'date') {
+                    valA = new Date(a.nextInspection);
+                    valB = new Date(b.nextInspection);
+                } else {
+                    valA = a.id;
+                    valB = b.id;
+                }
+
+                if (order === 'asc') return valA > valB ? 1 : -1;
+                return valA < valB ? 1 : -1;
+            });
+
+            renderTable(filtered);
+            renderFleet(filtered);
+        }
+
+        // Notification Reset
+        function resetNotifications() {
+            notifCount = 0;
+            const badge = document.getElementById('notif-badge');
+            if (badge) badge.style.display = 'none';
+        }
+
+        function markAllRead() {
+            fullNotifications.forEach(n => n.status = 'read');
+            renderNotificationsPage();
+            resetNotifications();
+        }
+
+        // Dispatch Simulation (Dashboard version)
+        function simulateDispatch() {
+            const loader = document.getElementById('dispatch-loading');
+            if (loader) loader.style.display = 'flex';
+            setTimeout(() => {
+                if (loader) loader.style.display = 'none';
+                notifCount++;
+                const badge = document.getElementById('notif-badge');
+                if (badge) {
+                    badge.style.display = 'flex';
+                    badge.innerText = notifCount;
+                }
+                
+                addLogEntry('Dispatch', 'Auto-tech assigned to nearest alert zone.');
+            }, 2000);
+        }
+
+        // Dashboard Demo Info Logic
+        function showDemoInfo(type) {
+            const titleEl = document.getElementById('demo-title');
+            const bodyEl = document.getElementById('demo-body');
+            const modal = document.getElementById('demo-info-modal');
+
+            let title = '';
+            let body = '';
+
+            switch(type) {
+                case 'units':
+                    title = 'Fleet Overview (146 Units)';
+                    body = `
+                        <div class="space-y-4">
+                            <p>Your NJ portfolio currently covers 34 separate buildings across 8 cities.</p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="bg-slate-50 p-3 rounded-lg"><p class="text-[10px] font-bold uppercase text-slate-400">North NJ</p><p class="text-lg font-bold">92 Units</p></div>
+                                <div class="bg-slate-50 p-3 rounded-lg"><p class="text-[10px] font-bold uppercase text-slate-400">Central NJ</p><p class="text-lg font-bold">54 Units</p></div>
+                            </div>
+                            <p class="text-xs italic">Asset utilization is currently at 94%, with 6 elevators currently scheduled for routine upgrades.</p>
+                        </div>
+                    `;
+                    break;
+                case 'attention':
+                    title = 'Maintenance Hotspots';
+                    body = `
+                        <div class="space-y-4">
+                            <p>Twelve units are currently performing below the fleet health benchmark of 85%.</p>
+                            <div class="p-3 border border-rose-100 bg-rose-50 rounded-lg">
+                                <p class="text-xs font-bold text-rose-700">Top Priority: Newark Medical Center</p>
+                                <p class="text-[10px] text-rose-600">3 units showing recurring intermittent faults.</p>
+                            </div>
+                            <p>We recommend dispatching an inspection team to the Morristown Commons area next week to prevent level-2 warnings from escalating.</p>
+                        </div>
+                    `;
+                    break;
+                case 'compliance':
+                    const complianceRate = "98.2%";
+                    title = 'Regulatory Compliance Status';
+                    body = `
+                        <div class="space-y-4">
+                            <p>NJ state compliance rate is at ${complianceRate}. Three units are pending final certification signatures.</p>
+                            <ul class="space-y-2">
+                                <li class="flex items-center gap-2 text-xs"><i data-lucide="check" class="w-3 h-3 text-emerald-500"></i> Annual Inspections: 143/146 Complete</li>
+                                <li class="flex items-center gap-2 text-xs"><i data-lucide="check" class="w-3 h-3 text-emerald-500"></i> Fire Service Tests: 146/146 Complete</li>
+                                <li class="flex items-center gap-2 text-xs"><i data-lucide="alert-circle" class="w-3 h-3 text-amber-500"></i> Load Weight Tests: 3 Pending</li>
+                            </ul>
+                        </div>
+                    `;
+                    break;
+                case 'response':
+                    title = 'Service Performance Metrics';
+                    body = `
+                        <div class="space-y-4">
+                            <p>Average response time for North NJ territory has improved by 8 minutes since last month.</p>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-xs"><span>Emergency Calls</span><span class="font-bold">28m Avg</span></div>
+                                <div class="flex justify-between text-xs"><span>Routine Maintenance</span><span class="font-bold">4.2h Avg</span></div>
+                                <div class="flex justify-between text-xs"><span>Modernization Projects</span><span class="font-bold">On Schedule</span></div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+            }
+
+            if (titleEl) titleEl.innerText = title;
+            if (bodyEl) bodyEl.innerHTML = body;
+            if (modal) modal.style.display = 'flex';
+            lucide.createIcons();
+        }
+
+        function closeDemoModal() {
+            const modal = document.getElementById('demo-info-modal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        // Fault Details Modal Logic
+        function showFaultDetails(unitId) {
+            const unit = elevators.find(e => e.id === unitId);
+            const titleEl = document.getElementById('fault-unit-id');
+            const buildingEl = document.getElementById('fault-building');
+            const gaugeEl = document.getElementById('fault-health-gauge');
+            const descEl = document.getElementById('fault-health-desc');
+            const listEl = document.getElementById('fault-list');
+            const modal = document.getElementById('fault-details-modal');
+
+            if (titleEl) titleEl.innerText = `Fault Analysis: ${unitId}`;
+            if (buildingEl) buildingEl.innerText = unit.building;
+            if (gaugeEl) gaugeEl.innerText = `${unit.health}%`;
+            
+            // Gauge styling
+            let gaugeColor = 'border-emerald-500 text-emerald-600';
+            if (unit.health < 85) gaugeColor = 'border-amber-500 text-amber-600';
+            if (unit.health < 70) gaugeColor = 'border-rose-500 text-rose-600';
+            if (gaugeEl) gaugeEl.className = `w-16 h-16 rounded-full border-4 flex items-center justify-center text-sm font-bold ${gaugeColor}`;
+
+            // Logic to generate faults based on health
+            let faults = [];
+            if (unit.health >= 95) {
+                if (descEl) descEl.innerText = "Optimal Performance Level";
+                faults = [{ title: "Minor Dust Accumulation", severity: "Low", icon: "info" }];
+            } else if (unit.health >= 85) {
+                if (descEl) descEl.innerText = "Standard Wear Detected";
+                faults = [
+                    { title: "Door Roller Noise", severity: "Low", icon: "wrench" },
+                    { title: "Slight Leveling Variance (+/- 1mm)", severity: "Low", icon: "activity" }
+                ];
+            } else if (unit.health >= 70) {
+                if (descEl) descEl.innerText = "Predictive Maintenance Recommended";
+                faults = [
+                    { title: "Motor Drive Thermal Spikes", severity: "Medium", icon: "zap" },
+                    { title: "Intermittent Hall Button Latency", severity: "Medium", icon: "alert-circle" },
+                    { title: "Guide Rail Lubrication Req.", severity: "Low", icon: "wrench" }
+                ];
+            } else {
+                if (descEl) descEl.innerText = "Critical Component Degradation";
+                faults = [
+                    { title: "Safety Circuit Resistance High", severity: "High", icon: "alert-octagon" },
+                    { title: "Brake Tension Out of Tolerance", severity: "High", icon: "alert-triangle" },
+                    { title: "Door Lock Bridge Timing Fault", severity: "High", icon: "lock" },
+                    { title: "Governor Rope Tension Variance", severity: "Medium", icon: "activity" }
+                ];
+            }
+
+            if (listEl) {
+                listEl.innerHTML = faults.map(f => `
+                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="${f.icon}" class="w-4 h-4 ${f.severity === 'High' ? 'text-rose-500' : (f.severity === 'Medium' ? 'text-amber-500' : 'text-blue-500')}"></i>
+                            <span class="text-xs font-bold text-slate-700">${f.title}</span>
+                        </div>
+                        <span class="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                            f.severity === 'High' ? 'bg-rose-100 text-rose-700' : 
+                            (f.severity === 'Medium' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700')
+                        }">${f.severity}</span>
+                    </div>
+                `).join('');
+            }
+
+            if (modal) modal.style.display = 'flex';
+            lucide.createIcons();
+        }
+
+        function closeFaultModal() {
+            const modal = document.getElementById('fault-details-modal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        // Technician Assignment & Filtering logic
+        function filterTechs(status) {
+            document.querySelectorAll('.tech-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-50', 'text-blue-600', 'border-blue-200', 'bg-slate-100', 'text-slate-600');
+                btn.classList.add('bg-white', 'text-slate-500', 'border-slate-100');
+            });
+
+            const activeBtn = document.getElementById('filter-' + status);
+            if (status === 'all') {
+                if (activeBtn) activeBtn.classList.add('bg-slate-100', 'text-slate-600');
+            } else {
+                if (activeBtn) {
+                    activeBtn.classList.add('bg-blue-50', 'text-blue-600', 'border-blue-200');
+                    activeBtn.classList.remove('border-slate-100');
+                }
+            }
+
+            const filtered = status === 'all' ? technicians : technicians.filter(t => t.status === status);
+            renderTechnicians(filtered);
+            renderMapMarkers(filtered);
+        }
+
+        function renderMapMarkers(techList) {
+            const container = document.getElementById('map-markers');
+            if(!container) return;
+
+            const cityOffsets = {};
+
+            container.innerHTML = techList.map((tech, idx) => {
+                const coords = cityCoords[tech.location] || { t: 50, l: 50 };
+                
+                if(!cityOffsets[tech.location]) cityOffsets[tech.location] = 0;
+                const offsetMultiplier = cityOffsets[tech.location]++;
+                const top = coords.t + (offsetMultiplier * 2.5);
+                const left = coords.l + (offsetMultiplier * 3);
+
+                const statusColor = tech.status === 'Available' ? 'bg-emerald-500' : (tech.status === 'On-site' ? 'bg-blue-500' : 'bg-amber-500');
+                const isPulse = tech.status === 'On-site' ? 'animate-pulse' : '';
+
+                return `
+                    <div class="absolute group cursor-pointer pointer-events-auto" style="top: ${top}%; left: ${left}%; transition: all 0.5s ease">
+                        <div class="p-1.5 ${statusColor} ${isPulse} rounded-full shadow-md border border-white/30 map-pin-label">
+                            <i data-lucide="users" class="w-2 h-2 text-white"></i>
+                        </div>
+                        <div class="absolute hidden group-hover:block left-full ml-2 bg-white border border-slate-200 text-slate-800 text-[10px] p-2 rounded-lg font-bold whitespace-nowrap z-50 shadow-xl">
+                            <p>${tech.name}</p>
+                            <p class="text-slate-400 font-normal uppercase tracking-wider text-[8px] mt-0.5">${tech.location} | ${tech.status}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openAssignModal(techId) {
+            const tech = technicians.find(t => t.id === techId);
+            if (tech.status !== 'Available') return;
+            selectedTechForAssign = tech;
+            const nameEl = document.getElementById('assign-tech-name');
+            if (nameEl) nameEl.innerText = `Dispatcher: Assigning ${tech.name}`;
+            const modal = document.getElementById('assign-modal');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeAssignModal() {
+            const modal = document.getElementById('assign-modal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        function confirmAssignment() {
+            const targetEl = document.getElementById('assign-target');
+            const target = targetEl ? targetEl.value : "Unknown";
+            selectedTechForAssign.status = 'On-route';
+            selectedTechForAssign.location = target;
+            
+            addLogEntry('Dispatch', `${selectedTechForAssign.name} dispatched to ${target}`);
+            renderTechnicians(technicians);
+            renderMapMarkers(technicians);
+            closeAssignModal();
+        }
+
+        // Log Logic
+        function addLogEntry(type, message) {
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            logEntries.unshift({ id: Date.now(), time, type, message });
+            renderLog(logEntries);
+        }
+
+        function renderLog(data) {
+            const container = document.getElementById('tech-log');
+            if(!container) return;
+            container.innerHTML = data.map(entry => `
+                <div class="flex gap-3 text-xs border-l-2 border-slate-200 pl-4 py-1 animate-in slide-in-from-left-2">
+                    <span class="text-slate-400 font-mono w-16 shrink-0">${entry.time}</span>
+                    <span class="font-bold text-slate-800 uppercase w-16 shrink-0">${entry.type}</span>
+                    <span class="text-slate-600">${entry.message}</span>
+                </div>
+            `).join('');
+        }
+
+        // Analytics Chatbot Logic
+        function sendQuery(text) {
+            if (!text.trim()) return;
+            const input = document.getElementById('chat-input');
+            if (input) input.value = '';
+            
+            const messages = document.getElementById('chat-messages');
+            if (!messages) return;
+            
+            messages.innerHTML += `
+                <div class="flex justify-end mb-4 animate-in slide-in-from-right-2">
+                    <div class="bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-none text-sm chat-bubble">
+                        ${text}
+                    </div>
+                </div>
+            `;
+            messages.scrollTop = messages.scrollHeight;
+
+            // Bot "Thinking"
+            setTimeout(() => {
+                const botId = 'bot-' + Date.now();
+                messages.innerHTML += `
+                    <div id="${botId}" class="flex gap-3 mb-4 animate-in slide-in-from-left-2">
+                        <div class="w-7 h-7 bg-indigo-100 rounded flex items-center justify-center text-indigo-600 shrink-0"><i data-lucide="bot" class="w-4 h-4"></i></div>
+                        <div class="bg-indigo-50 p-3 rounded-2xl rounded-tl-none text-sm chat-bubble italic">
+                            Running Active NJ Data Model v4.2 analysis...
+                        </div>
+                    </div>
+                `;
+                lucide.createIcons();
+                messages.scrollTop = messages.scrollHeight;
+
+                // Final bot response with real dynamic data
+                setTimeout(() => {
+                    const bubbleContainer = document.getElementById(botId);
+                    if (!bubbleContainer) return;
+                    const bubble = bubbleContainer.querySelector('.chat-bubble');
+                    bubble.classList.remove('italic');
+                    
+                    let responseText = "Data generation complete. Analysis projected in the preview panel.";
+                    let vizHTML = "";
+
+                    if (text.includes('Health')) {
+                        // Dynamic Calculation
+                        const avgHealth = (elevators.reduce((acc, elv) => acc + elv.health, 0) / elevators.length).toFixed(1);
+                        const maintenanceUnits = elevators.filter(e => e.status === 'Maintenance').length;
+                        
+                        responseText = `Generating Fleet Health breakdown. Aggregate portfolio health is currently ${avgHealth}%, with ${maintenanceUnits} units requiring immediate intervention.`;
+                        vizHTML = `
+                            <div class="space-y-6 w-full animate-in zoom-in-95">
+                                <div class="bg-indigo-600 p-5 rounded-2xl text-white shadow-lg text-left">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <p class="text-[10px] font-bold uppercase opacity-80">Aggregate Health Score</p>
+                                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                    </div>
+                                    <p class="text-3xl font-bold">${avgHealth}%</p>
+                                    <div class="w-full bg-indigo-400 h-1.5 rounded-full mt-3 overflow-hidden">
+                                        <div class="bg-white h-full" style="width: ${avgHealth}%"></div>
+                                    </div>
+                                </div>
+                                <div class="space-y-3">
+                                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-left">Regional Breakdown</p>
+                                    <div class="p-3 bg-slate-50 rounded-xl flex justify-between items-center border border-slate-100">
+                                        <span class="text-xs font-medium">Hoboken Cluster</span>
+                                        <span class="text-xs font-bold text-emerald-600">98.2%</span>
+                                    </div>
+                                    <div class="p-3 bg-slate-50 rounded-xl flex justify-between items-center border border-slate-100">
+                                        <span class="text-xs font-medium">Jersey City</span>
+                                        <span class="text-xs font-bold text-emerald-600">91.4%</span>
+                                    </div>
+                                    <div class="p-3 bg-rose-50 rounded-xl flex justify-between items-center border border-rose-100">
+                                        <span class="text-xs font-medium text-rose-700">Newark Hotspot</span>
+                                        <span class="text-xs font-bold text-rose-700">68.2%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (text.includes('Energy')) {
+                        responseText = "High-traffic energy analysis complete. Model v4.2 suggests that modernization on your oldest Newark and Paterson units would reduce peak load by 22%.";
+                        vizHTML = `
+                            <div class="space-y-6 w-full animate-in zoom-in-95">
+                                <div class="bg-emerald-600 p-5 rounded-2xl text-white shadow-lg text-left">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <p class="text-[10px] font-bold uppercase opacity-80">Portfolio Efficiency Index</p>
+                                        <i data-lucide="zap" class="w-4 h-4"></i>
+                                    </div>
+                                    <p class="text-3xl font-bold">B+</p>
+                                    <p class="text-[10px] mt-1 opacity-80 uppercase font-bold tracking-widest">Optimized: 82%</p>
+                                </div>
+                                <div class="relative h-32 flex items-end gap-2 px-2">
+                                    <div class="flex-1 bg-indigo-100 rounded-t-lg h-[40%]"></div>
+                                    <div class="flex-1 bg-indigo-200 rounded-t-lg h-[65%]"></div>
+                                    <div class="flex-1 bg-indigo-400 rounded-t-lg h-[85%]"></div>
+                                    <div class="flex-1 bg-indigo-600 rounded-t-lg h-[95%]"></div>
+                                    <div class="flex-1 bg-indigo-300 rounded-t-lg h-[55%]"></div>
+                                </div>
+                                <div class="flex justify-between text-[10px] text-slate-400 px-2">
+                                    <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span>
+                                </div>
+                                <div class="bg-amber-50 p-3 rounded-lg border border-amber-100 text-left">
+                                    <p class="text-[10px] font-bold text-amber-700 uppercase">Top Savings Candidate</p>
+                                    <p class="text-xs font-medium text-amber-800">Trenton Medical Center (Unit ELV-1153)</p>
+                                </div>
+                            </div>
+                        `;
+                    } else if (text.includes('Compliance')) {
+                        // Dynamic Calculation from actual fleet data
+                        const augUnits = elevators.filter(e => e.nextInspection.startsWith('2026-08')).length;
+                        const sepUnits = elevators.filter(e => e.nextInspection.startsWith('2026-09')).length;
+                        
+                        responseText = `Compliance forecast projection. Data identifies ${augUnits} units expiring in August and ${sepUnits} in September 2026. Prioritizing Jersey City cluster.`;
+                        vizHTML = `
+                            <div class="w-full text-left space-y-4 animate-in fade-in">
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Urgency Heatmap</p>
+                                <div class="grid grid-cols-4 gap-2">
+                                    <div class="h-10 bg-rose-500 rounded flex items-center justify-center text-[10px] text-white font-bold">${augUnits}</div>
+                                    <div class="h-10 bg-rose-300 rounded flex items-center justify-center text-[10px] text-rose-800 font-bold">${sepUnits}</div>
+                                    <div class="h-10 bg-slate-200 rounded flex items-center justify-center text-[10px] text-slate-500 font-bold">12</div>
+                                    <div class="h-10 bg-slate-100 rounded"></div>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="flex justify-between text-xs border-b border-slate-50 pb-2">
+                                        <span class="text-slate-500 text-xs">Aug 2026</span>
+                                        <span class="font-bold text-xs">Critical Window</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs border-b border-slate-50 pb-2">
+                                        <span class="text-slate-500 text-xs">Sep 2026</span>
+                                        <span class="font-bold text-xs">Jersey City Batch</span>
+                                    </div>
+                                </div>
+                                <div class="p-3 bg-blue-50 rounded-xl border border-blue-100 text-center">
+                                    <button onclick="switchTab('compliance-vault')" class="text-xs font-bold text-blue-600 hover:underline">Batch Export Certificates</button>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        responseText = `Custom analysis complete for your query. Data has been parsed from all 146 active data streams in your portfolio.`;
+                        vizHTML = `
+                             <div class="text-center py-10 flex flex-col items-center animate-in zoom-in-95">
+                                <div class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mb-4">
+                                    <i data-lucide="check-circle" class="w-8 h-8"></i>
+                                </div>
+                                <p class="text-sm font-bold text-slate-800">Model v4.2 Synthesis Ready</p>
+                                <p class="text-[10px] text-slate-400 mt-1 uppercase font-medium">NJ Territory Full Scan</p>
+                                <div class="mt-8 w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-indigo-500 w-[100%] transition-all duration-1000"></div>
+                                </div>
+                             </div>
+                        `;
+                    }
+
+                    bubble.innerText = responseText;
+                    const vizContent = document.getElementById('viz-content');
+                    if (vizContent) vizContent.innerHTML = vizHTML;
+                    lucide.createIcons();
+                    messages.scrollTop = messages.scrollHeight;
+                }, 1500);
+            }, 800);
+        }
+
+        function clearChat() {
+            const msgEl = document.getElementById('chat-messages');
+            if (msgEl) {
+                msgEl.innerHTML = `
+                    <div class="flex gap-3">
+                        <div class="w-7 h-7 bg-indigo-100 rounded flex items-center justify-center text-indigo-600 shrink-0"><i data-lucide="bot" class="w-4 h-4"></i></div>
+                        <div class="bg-indigo-50 p-3 rounded-2xl rounded-tl-none text-sm chat-bubble">
+                            Memory cleared. How can I help you today?
+                        </div>
+                    </div>
+                `;
+            }
+            const vizContent = document.getElementById('viz-content');
+            if (vizContent) {
+                vizContent.innerHTML = `
+                    <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-200"><i data-lucide="pie-chart" class="w-8 h-8"></i></div>
+                    <div><p class="text-sm font-bold text-slate-700">No report generated</p><p class="text-xs text-slate-400">Select a suggested query to begin</p></div>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        // Render Functions
+        function getHealthColorClass(health) {
+            if (health < 50) return 'text-rose-600 bg-rose-50 border-rose-100';
+            if (health < 70) return 'text-amber-600 bg-amber-50 border-amber-100';
+            return 'text-emerald-600 bg-emerald-50 border-emerald-100';
+        }
+
+        function getStatusBadgeClass(status) {
+            if (status === 'Operational') return 'bg-emerald-50 text-emerald-700';
+            if (status === 'Warning') return 'bg-amber-50 text-amber-700';
+            if (status === 'Maintenance') return 'bg-rose-50 text-rose-700';
+            if (status === 'On-route') return 'bg-blue-50 text-blue-700';
+            if (status === 'On-site') return 'bg-indigo-50 text-indigo-700';
+            return 'bg-slate-50 text-slate-700';
+        }
+
+        function getDotColor(status) {
+            if (status === 'Operational') return 'bg-emerald-500';
+            if (status === 'Warning') return 'bg-amber-500';
+            if (status === 'On-site') return 'bg-indigo-500';
+            return 'bg-rose-500';
+        }
+
+        function renderTable(data) {
+            const container = document.getElementById('elevator-table-body');
+            if (!container) return;
+            container.innerHTML = data.map(elv => `
+                <tr class="border-b border-slate-50 group hover:bg-slate-50 transition-colors">
+                    <td onclick="showFaultDetails('${elv.id}')" class="py-4 font-mono font-bold text-blue-600 cursor-pointer hover:underline">${elv.id}</td>
+                    <td class="py-4 font-medium text-slate-700">${elv.building}</td>
+                    <td class="py-4 text-center">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold border ${getHealthColorClass(elv.health)}">${elv.health}% Health</span>
+                    </td>
+                    <td class="py-4">
+                        <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium ${getStatusBadgeClass(elv.status)}">
+                            <span class="w-1.5 h-1.5 rounded-full ${getDotColor(elv.status)}"></span>
+                            ${elv.status}
+                        </span>
+                    </td>
+                    <td class="py-4 text-slate-500">${elv.nextInspection}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderFleet(data) {
+            const container = document.getElementById('fleet-grid');
+            if (!container) return;
+            container.innerHTML = data.map(elv => `
+                <div class="p-5 border border-slate-100 rounded-xl hover:border-blue-200 transition-colors">
+                    <div class="flex justify-between items-start mb-4">
+                        <div><h4 class="font-bold text-lg">${elv.id}</h4><p class="text-sm text-slate-500">${elv.building}</p></div>
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold border ${getHealthColorClass(elv.health)}">${elv.health}%</span>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex justify-between text-xs"><span class="text-slate-400">Location</span><span class="font-medium">${elv.location}, NJ</span></div>
+                        <div class="flex justify-between text-xs"><span class="text-slate-400">Last Service</span><span class="font-medium">${elv.lastService}</span></div>
+                        <div class="pt-3 border-t border-slate-50 flex gap-2">
+                            <button onclick="openDiagnostics('${elv.id}')" class="flex-1 bg-slate-900 text-white text-[10px] py-2 rounded font-bold hover:bg-black transition-colors">Diagnostics</button>
+                            <button onclick="openHistory('${elv.id}')" class="flex-1 border border-slate-200 text-slate-600 text-[10px] py-2 rounded font-bold hover:bg-slate-50 transition-colors">History</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderTechnicians(data) {
+            const countText = document.getElementById('tech-count-text');
+            if(countText) countText.innerText = `${data.length} active members in NJ territory`;
+
+            const container = document.getElementById('tech-roster');
+            if (!container) return;
+            container.innerHTML = data.map(tech => `
+                <div class="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center font-bold text-slate-600">
+                            ${tech.name.split(' ').map(n => n[0]).join('')}
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold">${tech.name}</p>
+                            <p class="text-xs text-slate-400 font-medium">${tech.phone}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-6">
+                        <div class="text-right">
+                            <span class="text-[10px] font-bold px-2 py-1 rounded-full uppercase ${getStatusBadgeClass(tech.status)}">
+                                ${tech.status}
+                            </span>
+                            <p class="text-[10px] text-slate-400 mt-1 flex items-center justify-end gap-1"><i data-lucide="map-pin" class="w-2.5 h-2.5"></i> ${tech.location}</p>
+                        </div>
+                        <div class="w-20 flex justify-end">
+                            ${tech.status === 'Available' 
+                                ? `<button onclick="openAssignModal('${tech.id}')" class="bg-blue-600 text-white text-[10px] px-3 py-1.5 rounded-lg font-bold hover:bg-blue-700 transition-all">Assign</button>`
+                                : `<button class="bg-slate-100 text-slate-400 text-[10px] px-3 py-1.5 rounded-lg font-bold cursor-not-allowed" disabled>Busy</button>`
+                            }
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderVault(data) {
+            const container = document.getElementById('vault-grid');
+            if (!container) return;
+            container.innerHTML = data.map(doc => `
+                <div class="bg-white p-5 rounded-xl border border-slate-100 hover:shadow-lg transition-all group cursor-pointer">
+                    <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <i data-lucide="file-text"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 line-clamp-1">${doc.title}</h4>
+                    <p class="text-xs text-slate-500 mb-4">${doc.building}</p>
+                    <div class="flex items-center justify-between mt-auto">
+                        <span class="text-[10px] px-2 py-0.5 bg-slate-100 rounded-full text-slate-600 font-bold uppercase">${doc.type}</span>
+                        <span class="text-[10px] text-slate-400">${doc.date}</span>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderNotificationsPage() {
+            const container = document.getElementById('full-notification-list');
+            if(!container) return;
+            
+            container.innerHTML = fullNotifications.map(n => `
+                <div class="p-5 flex gap-5 hover:bg-slate-50 transition-colors group ${n.status === 'unread' ? 'bg-blue-50/20' : ''}">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        n.type === 'Critical' ? 'bg-rose-100 text-rose-600' : 
+                        n.type === 'Compliance' ? 'bg-amber-100 text-amber-600' : 
+                        n.type === 'Maintenance' ? 'bg-indigo-100 text-indigo-600' : 'bg-blue-100 text-blue-600'
+                    }">
+                        <i data-lucide="${
+                            n.type === 'Critical' ? 'alert-octagon' : 
+                            n.type === 'Compliance' ? 'clipboard-list' : 
+                            n.type === 'Maintenance' ? 'wrench' : 'info'
+                        }" class="w-5 h-5"></i>
+                    </div>
+                    <div class="flex-1 space-y-1">
+                        <div class="flex justify-between items-start">
+                            <h4 class="text-sm font-bold text-slate-900">${n.title}</h4>
+                            <span class="text-[10px] text-slate-400 font-mono">${n.time}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${n.desc}</p>
+                        <div class="flex items-center gap-3 pt-2">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">${n.building}</span>
+                            ${n.status === 'unread' ? '<span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
